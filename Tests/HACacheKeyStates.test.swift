@@ -8,8 +8,7 @@ internal final class HACacheKeyStates_test: XCTestCase {
             info: .init(
                 incoming: .init(
                     data: .init(
-                        testJsonString:
-                        """
+                        testJsonString: """
                         {
                             "a": {
                                 "person.bruno": {
@@ -86,8 +85,7 @@ internal final class HACacheKeyStates_test: XCTestCase {
     func testProcessUpdatesUpdateExistentEntity() throws {
         let expectedDate = Date(timeIntervalSince1970: 1_707_884_643.671705)
         let existentEntity = try HAEntity(data: .init(
-            testJsonString:
-            """
+            testJsonString: """
             {
                 "entity_id": "person.bruno",
                 "state": "home",
@@ -104,8 +102,7 @@ internal final class HACacheKeyStates_test: XCTestCase {
             info: .init(
                 incoming: .init(
                     data: .init(
-                        testJsonString:
-                        """
+                        testJsonString: """
                         {
                             "a": {
                                 "person.bruno": {
@@ -165,8 +162,7 @@ internal final class HACacheKeyStates_test: XCTestCase {
 
     func testProcessUpdatesSubtractChanges() throws {
         let existentEntity = try HAEntity(data: .init(
-            testJsonString:
-            """
+            testJsonString: """
             {
                 "entity_id": "person.bruno",
                 "state": "home",
@@ -185,8 +181,7 @@ internal final class HACacheKeyStates_test: XCTestCase {
             info: .init(
                 incoming: .init(
                     data: .init(
-                        testJsonString:
-                        """
+                        testJsonString: """
                         {
                             "c": {
                                 "person.bruno": {
@@ -232,8 +227,7 @@ internal final class HACacheKeyStates_test: XCTestCase {
             info: .init(
                 incoming: .init(
                     data: .init(
-                        testJsonString:
-                        """
+                        testJsonString: """
                         {
                             "a": {
                                 "wrong_entity_name_without_domain": {
@@ -292,8 +286,7 @@ internal final class HACacheKeyStates_test: XCTestCase {
             info: .init(
                 incoming: .init(
                     data: .init(
-                        testJsonString:
-                        """
+                        testJsonString: """
                         {
                             "c": {
                                 "light.shapes_106e": {
@@ -366,8 +359,7 @@ internal final class HACacheKeyStates_test: XCTestCase {
             info: .init(
                 incoming: .init(
                     data: .init(
-                        testJsonString:
-                        """
+                        testJsonString: """
                         {
                             "c": {
                                 "light.shapes_106e": {
@@ -471,8 +463,7 @@ internal final class HACacheKeyStates_test: XCTestCase {
             info: .init(
                 incoming: .init(
                     data: .init(
-                        testJsonString:
-                        """
+                        testJsonString: """
                         {
                             "c": {
                                 "light.toilet_2_light": {
@@ -581,8 +572,7 @@ internal final class HACacheKeyStates_test: XCTestCase {
             info: .init(
                 incoming: .init(
                     data: .init(
-                        testJsonString:
-                        """
+                        testJsonString: """
                         {
                             "a": {
                                 "light.new_light": {
@@ -672,8 +662,7 @@ internal final class HACacheKeyStates_test: XCTestCase {
             info: .init(
                 incoming: .init(
                     data: .init(
-                        testJsonString:
-                        """
+                        testJsonString: """
                         {
                             "c": {
                                 "climate.thermostat": {
@@ -722,8 +711,7 @@ internal final class HACacheKeyStates_test: XCTestCase {
             info: .init(
                 incoming: .init(
                     data: .init(
-                        testJsonString:
-                        """
+                        testJsonString: """
                         {
                             "c": {
                                 "climate.thermostat": {
