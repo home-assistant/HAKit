@@ -46,12 +46,13 @@ public struct HAConnectionInfo: Equatable {
     /// Create a connection info which presents a complete client credential
     ///
     /// - Parameter clientCredential: Provides the credential to present to a server that asks for a client certificate:
-    ///   the identity and any intermediate certificates the server needs to verify it.
+    ///   the identity and any intermediate certificates the server needs to verify it. It comes first so that a
+    ///   trailing closure is still the `clientIdentity` of the other initializer.
     public init(
+        clientCredential: ClientCredentialProvider?,
         url: URL,
         userAgent: String? = nil,
-        evaluateCertificate: EvaluateCertificate? = nil,
-        clientCredential: ClientCredentialProvider?
+        evaluateCertificate: EvaluateCertificate? = nil
     ) throws {
         try self.init(
             url: url,

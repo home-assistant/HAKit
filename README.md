@@ -65,7 +65,6 @@ If the server also needs the intermediate certificates to verify the client cert
 
 ```swift
 try .init(
-  url: URL(string: "https://homeassistant.example.com")!,
   clientCredential: {
     loadClientIdentityFromKeychain().map { identity in
       URLCredential(
@@ -74,7 +73,8 @@ try .init(
         persistence: .forSession
       )
     }
-  }
+  },
+  url: URL(string: "https://homeassistant.example.com")!
 )
 ```
 

@@ -280,11 +280,17 @@ internal class HAConnectionInfoTests: XCTestCase {
         XCTAssertEqual(webSocket.request.url, url.appendingPathComponent("api/websocket"))
     }
 
+    func testCreationWithClientIdentityAsTrailingClosure() throws {
+        let url = try XCTUnwrap(URL(string: "http://example.com/with_trailing_closure"))
+        let connectionInfo = try HAConnectionInfo(url: url) { nil }
+        XCTAssertNotNil(connectionInfo.clientCredential)
+    }
+
     func testCreationWithClientCredential() throws {
         let url = try XCTUnwrap(URL(string: "http://example.com/with_client_credential"))
         let credential = URLCredential(user: "user", password: "password", persistence: .none)
 
-        let connectionInfo = try HAConnectionInfo(url: url, userAgent: "TestAgent", clientCredential: { credential })
+        let connectionInfo = try HAConnectionInfo(clientCredential: { credential }, url: url, userAgent: "TestAgent")
 
         XCTAssertEqual(connectionInfo.url, url)
         XCTAssertEqual(connectionInfo.userAgent, "TestAgent")
