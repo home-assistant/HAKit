@@ -15,10 +15,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
         let expectedDate = Date(timeIntervalSince1970: 1_707_933_377.952297)
         try entity.update(
             from: .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "s": "off",
                         "a": {
@@ -53,10 +51,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
         let expectedDate = Date(timeIntervalSince1970: 1_707_933_377.952297)
         try entity.add(
             .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "s": "off",
                         "a": {
@@ -90,10 +86,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
         ))
         try entity.subtract(
             .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "s": "off",
                         "a": {
@@ -128,10 +122,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
 
         try entity.add(
             .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "lu": 1767119976.2438288,
                         "c": "01KDR8XXD5FQZ6ZS205EQCEWZ1",
@@ -195,10 +187,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
 
         try entity.add(
             .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "s": "on",
                         "lc": 1767121353.293047,
@@ -251,10 +241,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
         // First update: change state and one attribute
         try entity.add(
             .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "s": "21.2",
                         "lu": 1767121353.293047,
@@ -280,10 +268,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
         // Second update: change another attribute
         try entity.add(
             .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "s": "22.8",
                         "lu": 1767121453.293047,
@@ -328,10 +314,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
         // Using update() should REPLACE all attributes
         try entity.update(
             from: .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "s": "off",
                         "lu": 1767121353.293047,
@@ -376,10 +360,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
         // Subtract specific attributes (like when media stops)
         try entity.subtract(
             .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "a": ["media_title", "media_artist", "media_duration"]
                     }
@@ -421,10 +403,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
         // Update with no attributes provided
         try entity.add(
             .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "s": "on",
                         "lc": 1767121500.0,
@@ -471,10 +451,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
         // Light switches from HS mode to color temp mode
         try entity.add(
             .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "lu": 1767121381.996944,
                         "c": "01KDRA8T75X649PPXB3FCX79F8",
@@ -543,10 +521,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
         // Change event with no state field - should only update attributes
         try entity.add(
             .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "lu": 1767184397.9635696,
                         "c": "01KDT6BX126597T7MSK9V32NG9",
@@ -611,10 +587,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
         // Add some temporary attributes (like when auxiliary heat is on)
         try entity.add(
             .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "s": "heat",
                         "lu": 1767121353.293047,
@@ -640,10 +614,8 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
         // Now subtract the auxiliary heat attributes
         try entity.subtract(
             .init(
-                data:
-                .init(
-                    testJsonString:
-                    """
+                data: .init(
+                    testJsonString: """
                     {
                         "a": ["aux_heat", "aux_heat_target"]
                     }
@@ -670,8 +642,7 @@ internal final class HAEntity_CompressedEntity_test: XCTestCase {
         // Create a HACompressedEntityState without a state field
         let compressedState = try HACompressedEntityState(
             data: HAData(
-                testJsonString:
-                """
+                testJsonString: """
                 {
                     "a": {
                         "friendly_name": "Test Entity"

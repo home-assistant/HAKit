@@ -2,27 +2,42 @@
 import XCTest
 
 internal class HAURLSessionWebSocketEngineTests: XCTestCase {
-    func testClientCertificateChallengeUsesIdentity() throws {
-        let identity = try createClientIdentity()
-        let engine = HAURLSessionWebSocketEngine(clientIdentity: { identity }, evaluateCertificate: nil)
+    func testClientCertificateChallengeUsesCredential() throws {
+        let intermediate = try createCertificate()
+        let expected = try URLCredential(
+            identity: createClientIdentity(),
+            certificates: [intermediate],
+            persistence: .forSession
+        )
+        let engine = HAURLSessionWebSocketEngine(clientCredential: { expected }, evaluateCertificate: nil)
         let session = URLSession(configuration: .ephemeral)
         let challenge = makeChallenge(authenticationMethod: NSURLAuthenticationMethodClientCertificate)
 
         let handled = expectation(description: "client certificate provided")
         engine.urlSession(session, didReceive: challenge) { disposition, credential in
             XCTAssertEqual(disposition, .useCredential)
-            XCTAssertNotNil(credential)
+            XCTAssertTrue(credential === expected)
+            XCTAssertEqual(credential?.certificates as? [SecCertificate], [intermediate])
             handled.fulfill()
         }
         waitForExpectations(timeout: 1)
     }
 
-    func testClientCertificateChallengeWithoutIdentityUsesDefault() {
-        let engine = HAURLSessionWebSocketEngine(clientIdentity: { nil }, evaluateCertificate: nil)
+    func testClientIdentityIsPresentedOnItsOwn() throws {
+        let identity = try createClientIdentity()
+        let url = try XCTUnwrap(URL(string: "https://example.com"))
+        let connectionInfo = try HAConnectionInfo(url: url, clientIdentity: { identity })
+        let credential = try XCTUnwrap(connectionInfo.clientCredential?())
+        XCTAssertEqual(credential.identity, identity)
+        XCTAssertTrue(credential.certificates.isEmpty)
+    }
+
+    func testClientCertificateChallengeWithoutCredentialUsesDefault() {
+        let engine = HAURLSessionWebSocketEngine(clientCredential: { nil }, evaluateCertificate: nil)
         let session = URLSession(configuration: .ephemeral)
         let challenge = makeChallenge(authenticationMethod: NSURLAuthenticationMethodClientCertificate)
 
-        let handled = expectation(description: "default handling without identity")
+        let handled = expectation(description: "default handling without credential")
         engine.urlSession(session, didReceive: challenge) { disposition, credential in
             XCTAssertEqual(disposition, .performDefaultHandling)
             XCTAssertNil(credential)
@@ -33,7 +48,7 @@ internal class HAURLSessionWebSocketEngineTests: XCTestCase {
 
     func testServerTrustChallengeSucceedsWhenEvaluationSucceeds() throws {
         let engine = HAURLSessionWebSocketEngine(
-            clientIdentity: { nil },
+            clientCredential: { nil },
             evaluateCertificate: { $1(.success(())) }
         )
         let session = URLSession(configuration: .ephemeral)
@@ -50,7 +65,7 @@ internal class HAURLSessionWebSocketEngineTests: XCTestCase {
 
     func testServerTrustChallengeCancelsWhenEvaluationFails() throws {
         let engine = HAURLSessionWebSocketEngine(
-            clientIdentity: { nil },
+            clientCredential: { nil },
             evaluateCertificate: { $1(.failure(TestError.rejected)) }
         )
         let session = URLSession(configuration: .ephemeral)
@@ -66,7 +81,7 @@ internal class HAURLSessionWebSocketEngineTests: XCTestCase {
     }
 
     func testServerTrustChallengeUsesDefaultWithoutEvaluator() throws {
-        let engine = HAURLSessionWebSocketEngine(clientIdentity: { nil }, evaluateCertificate: nil)
+        let engine = HAURLSessionWebSocketEngine(clientCredential: { nil }, evaluateCertificate: nil)
         let session = URLSession(configuration: .ephemeral)
         let challenge = try makeServerTrustChallenge()
 
@@ -81,7 +96,7 @@ internal class HAURLSessionWebSocketEngineTests: XCTestCase {
 
     func testServerTrustChallengeUsesDefaultWithoutTrust() {
         let engine = HAURLSessionWebSocketEngine(
-            clientIdentity: { nil },
+            clientCredential: { nil },
             evaluateCertificate: { $1(.success(())) }
         )
         let session = URLSession(configuration: .ephemeral)
@@ -97,7 +112,7 @@ internal class HAURLSessionWebSocketEngineTests: XCTestCase {
     }
 
     func testDefaultAuthenticationChallengeUsesDefault() {
-        let engine = HAURLSessionWebSocketEngine(clientIdentity: { nil }, evaluateCertificate: nil)
+        let engine = HAURLSessionWebSocketEngine(clientCredential: { nil }, evaluateCertificate: nil)
         let session = URLSession(configuration: .ephemeral)
         let challenge = makeChallenge(authenticationMethod: NSURLAuthenticationMethodHTTPBasic)
 
@@ -112,7 +127,7 @@ internal class HAURLSessionWebSocketEngineTests: XCTestCase {
 
     func testDelegateCallbacksBroadcastEvents() throws {
         let delegate = MockEngineDelegate()
-        let engine = HAURLSessionWebSocketEngine(clientIdentity: { nil }, evaluateCertificate: nil)
+        let engine = HAURLSessionWebSocketEngine(clientCredential: { nil }, evaluateCertificate: nil)
         engine.register(delegate: delegate)
 
         let session = URLSession(configuration: .ephemeral)
@@ -149,7 +164,7 @@ internal class HAURLSessionWebSocketEngineTests: XCTestCase {
 
     func testStartWritesAndStop() throws {
         let delegate = MockEngineDelegate()
-        let engine = HAURLSessionWebSocketEngine(clientIdentity: { nil }, evaluateCertificate: nil)
+        let engine = HAURLSessionWebSocketEngine(clientCredential: { nil }, evaluateCertificate: nil)
         engine.register(delegate: delegate)
 
         let errored = expectation(description: "read fails once the socket is cancelled")
@@ -174,7 +189,7 @@ internal class HAURLSessionWebSocketEngineTests: XCTestCase {
     }
 
     func testSendCompletionInvokesCompletion() {
-        let engine = HAURLSessionWebSocketEngine(clientIdentity: { nil }, evaluateCertificate: nil)
+        let engine = HAURLSessionWebSocketEngine(clientCredential: { nil }, evaluateCertificate: nil)
 
         var called = false
         engine.sendCompletion { called = true }(nil)
@@ -185,7 +200,7 @@ internal class HAURLSessionWebSocketEngineTests: XCTestCase {
 
     func testHandleReceiveResultBroadcastsMessages() {
         let delegate = MockEngineDelegate()
-        let engine = HAURLSessionWebSocketEngine(clientIdentity: { nil }, evaluateCertificate: nil)
+        let engine = HAURLSessionWebSocketEngine(clientCredential: { nil }, evaluateCertificate: nil)
         engine.register(delegate: delegate)
 
         engine.handleReceiveResult(.success(.string("hello")))
@@ -271,11 +286,14 @@ internal class HAURLSessionWebSocketEngineTests: XCTestCase {
         return value as! SecIdentity
     }
 
-    private func createServerTrust() throws -> SecTrust {
+    private func createCertificate() throws -> SecCertificate {
         let certData = try XCTUnwrap(Data(base64Encoded: Self.certificateBase64, options: [.ignoreUnknownCharacters]))
-        let certificate = try XCTUnwrap(SecCertificateCreateWithData(nil, certData as CFData))
+        return try XCTUnwrap(SecCertificateCreateWithData(nil, certData as CFData))
+    }
+
+    private func createServerTrust() throws -> SecTrust {
         var trust: SecTrust?
-        let status = SecTrustCreateWithCertificates(certificate, SecPolicyCreateBasicX509(), &trust)
+        let status = try SecTrustCreateWithCertificates(createCertificate(), SecPolicyCreateBasicX509(), &trust)
         XCTAssertEqual(status, errSecSuccess)
         return try XCTUnwrap(trust)
     }

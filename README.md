@@ -61,6 +61,23 @@ let connection = HAKit.connection(configuration: .init(
 ))
 ```
 
+If the server also needs the intermediate certificates to verify the client certificate, provide a `clientCredential` instead:
+
+```swift
+try .init(
+  clientCredential: {
+    loadClientIdentityFromKeychain().map { identity in
+      URLCredential(
+        identity: identity,
+        certificates: loadIntermediateCertificatesFromKeychain(),
+        persistence: .forSession
+      )
+    }
+  },
+  url: URL(string: "https://homeassistant.example.com")!
+)
+```
+
 ### REST API mTLS
 
 For REST API calls, you can provide a custom `URLSession` with certificate handling through the `HACertificateProvider` protocol:
@@ -142,7 +159,7 @@ func loadClientIdentity(from p12Data: Data, password: String) -> SecIdentity? {
 
 ### Combining with certificate evaluation
 
-You can also combine `clientIdentity` with `evaluateCertificate` for custom server certificate validation (e.g., self-signed certificates):
+You can also combine `clientIdentity` or `clientCredential` with `evaluateCertificate` for custom server certificate validation (e.g., self-signed certificates):
 
 ```swift
 try .init(

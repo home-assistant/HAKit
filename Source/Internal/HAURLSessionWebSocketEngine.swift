@@ -5,7 +5,7 @@ import Foundation
 /// The URL Loading System supports modern TLS versions and presents the client certificate through
 /// the standard authentication challenge, the same path the REST API uses. It handles server trust
 /// evaluation and client-identity (mTLS) challenges, so it serves every connection whether or not a
-/// client identity is provided.
+/// client credential is provided.
 internal final class HAURLSessionWebSocketEngine: NSObject, HAWebSocketEngine, URLSessionDataDelegate,
     URLSessionWebSocketDelegate {
     /// Home Assistant can deliver large frames (e.g. full state dumps). Raise the receive limit well
@@ -23,14 +23,14 @@ internal final class HAURLSessionWebSocketEngine: NSObject, HAWebSocketEngine, U
     private let state = HAProtected<State>(value: .init())
     private weak var delegate: HAWebSocketEngineDelegate?
 
-    private let clientIdentity: HAConnectionInfo.ClientIdentityProvider?
+    private let clientCredential: HAConnectionInfo.ClientCredentialProvider?
     private let evaluateCertificate: HAConnectionInfo.EvaluateCertificate?
 
     init(
-        clientIdentity: HAConnectionInfo.ClientIdentityProvider?,
+        clientCredential: HAConnectionInfo.ClientCredentialProvider?,
         evaluateCertificate: HAConnectionInfo.EvaluateCertificate?
     ) {
-        self.clientIdentity = clientIdentity
+        self.clientCredential = clientCredential
         self.evaluateCertificate = evaluateCertificate
         super.init()
     }
@@ -153,11 +153,8 @@ internal final class HAURLSessionWebSocketEngine: NSObject, HAWebSocketEngine, U
     ) {
         switch challenge.protectionSpace.authenticationMethod {
         case NSURLAuthenticationMethodClientCertificate:
-            if let identity = clientIdentity?() {
-                completionHandler(
-                    .useCredential,
-                    URLCredential(identity: identity, certificates: nil, persistence: .forSession)
-                )
+            if let credential = clientCredential?() {
+                completionHandler(.useCredential, credential)
             } else {
                 completionHandler(.performDefaultHandling, nil)
             }

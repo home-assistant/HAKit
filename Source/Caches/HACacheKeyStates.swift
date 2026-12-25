@@ -5,8 +5,7 @@ internal struct HACacheKeyStates: HACacheKey {
     static func create(connection: HAConnection, data: [String: Any]) -> HACache<HACachedStates> {
         .init(
             connection: connection,
-            subscribe:
-            .init(
+            subscribe: .init(
                 subscription: .subscribeEntities(data: data),
                 transform: { info in
                     .replace(processUpdates(
