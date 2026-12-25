@@ -16,7 +16,14 @@ public struct HAConnectionInfo: Equatable {
     /// Client identity provider for mTLS
     public typealias ClientIdentityProvider = () -> SecIdentity?
 
+    /// Client credential provider for mTLS
+    public typealias ClientCredentialProvider = () -> URLCredential?
+
     /// Create a connection info
+    ///
+    /// - Parameter clientIdentity: Provides the identity to present to a server that asks for a client certificate.
+    ///   It is presented on its own; use the initializer taking `clientCredential` when the server also needs the
+    ///   intermediate certificates.
     public init(
         url: URL,
         userAgent: String? = nil,
@@ -27,7 +34,30 @@ public struct HAConnectionInfo: Equatable {
             url: url,
             userAgent: userAgent,
             evaluateCertificate: evaluateCertificate,
-            clientIdentity: clientIdentity,
+            clientCredential: clientIdentity.map { clientIdentity in
+                {
+                    clientIdentity().map { URLCredential(identity: $0, certificates: nil, persistence: .forSession) }
+                }
+            },
+            engine: nil
+        )
+    }
+
+    /// Create a connection info which presents a complete client credential
+    ///
+    /// - Parameter clientCredential: Provides the credential to present to a server that asks for a client certificate:
+    ///   the identity and any intermediate certificates the server needs to verify it.
+    public init(
+        url: URL,
+        userAgent: String? = nil,
+        evaluateCertificate: EvaluateCertificate? = nil,
+        clientCredential: ClientCredentialProvider?
+    ) throws {
+        try self.init(
+            url: url,
+            userAgent: userAgent,
+            evaluateCertificate: evaluateCertificate,
+            clientCredential: clientCredential,
             engine: nil
         )
     }
@@ -37,7 +67,7 @@ public struct HAConnectionInfo: Equatable {
         url: URL,
         userAgent: String?,
         evaluateCertificate: EvaluateCertificate?,
-        clientIdentity: ClientIdentityProvider?,
+        clientCredential: ClientCredentialProvider?,
         engine: HAWebSocketEngine?
     ) throws {
         guard let host = url.host, !host.isEmpty else {
@@ -52,7 +82,7 @@ public struct HAConnectionInfo: Equatable {
         self.userAgent = userAgent
         self.engine = engine
         self.evaluateCertificate = evaluateCertificate
-        self.clientIdentity = clientIdentity
+        self.clientCredential = clientCredential
     }
 
     /// The base URL for the WebSocket connection
@@ -71,8 +101,8 @@ public struct HAConnectionInfo: Equatable {
     /// Used to validate certificate, if provided
     internal var evaluateCertificate: EvaluateCertificate?
 
-    /// Used to provide client identity (SecIdentity) for mTLS
-    internal var clientIdentity: ClientIdentityProvider?
+    /// Used to provide the client credential for mTLS
+    internal var clientCredential: ClientCredentialProvider?
 
     /// Should this connection info take over an existing connection?
     internal func shouldReplace(_ webSocket: HAWebSocket) -> Bool {
@@ -119,7 +149,7 @@ public struct HAConnectionInfo: Equatable {
         // trust evaluation and the mTLS client-identity challenge through the engine's
         // authentication handler, so a single path covers all cases.
         let engine = engine ?? HAURLSessionWebSocketEngine(
-            clientIdentity: clientIdentity,
+            clientCredential: clientCredential,
             evaluateCertificate: evaluateCertificate
         )
 

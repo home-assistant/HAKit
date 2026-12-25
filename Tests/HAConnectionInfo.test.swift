@@ -37,7 +37,7 @@ internal class HAConnectionInfoTests: XCTestCase {
             url: url,
             userAgent: nil,
             evaluateCertificate: nil,
-            clientIdentity: nil,
+            clientCredential: nil,
             engine: engine1
         )
         XCTAssertEqual(connectionInfo.url, url)
@@ -58,7 +58,7 @@ internal class HAConnectionInfoTests: XCTestCase {
             url: url,
             userAgent: nil,
             evaluateCertificate: nil,
-            clientIdentity: nil,
+            clientCredential: nil,
             engine: engine2
         )
         XCTAssertFalse(connectionInfoWithDifferentEngine.shouldReplace(webSocket))
@@ -206,14 +206,14 @@ internal class HAConnectionInfoTests: XCTestCase {
             url: url1,
             userAgent: nil,
             evaluateCertificate: nil,
-            clientIdentity: nil,
+            clientCredential: nil,
             engine: engine
         )
         let connectionInfo2 = try HAConnectionInfo(
             url: url2,
             userAgent: nil,
             evaluateCertificate: nil,
-            clientIdentity: nil,
+            clientCredential: nil,
             engine: engine
         )
 
@@ -252,7 +252,8 @@ internal class HAConnectionInfoTests: XCTestCase {
 
         XCTAssertEqual(connectionInfo.url, url)
         XCTAssertEqual(connectionInfo.userAgent, "TestAgent")
-        XCTAssertNotNil(connectionInfo.clientIdentity)
+        XCTAssertNotNil(connectionInfo.clientCredential)
+        XCTAssertNil(connectionInfo.clientCredential?())
 
         // Creating the webSocket should use the clientIdentity path
         let webSocket = connectionInfo.webSocket()
@@ -271,7 +272,7 @@ internal class HAConnectionInfoTests: XCTestCase {
         )
 
         XCTAssertEqual(connectionInfo.url, url)
-        XCTAssertNotNil(connectionInfo.clientIdentity)
+        XCTAssertNotNil(connectionInfo.clientCredential)
         XCTAssertNotNil(connectionInfo.evaluateCertificate)
 
         // Creating the webSocket should use the clientIdentity path with cert evaluation
@@ -279,24 +280,36 @@ internal class HAConnectionInfoTests: XCTestCase {
         XCTAssertEqual(webSocket.request.url, url.appendingPathComponent("api/websocket"))
     }
 
-    func testCreationWithClientIdentityInternalInit() throws {
-        let url = try XCTUnwrap(URL(string: "http://example.com/with_client_identity_internal"))
+    func testCreationWithClientCredential() throws {
+        let url = try XCTUnwrap(URL(string: "http://example.com/with_client_credential"))
+        let credential = URLCredential(user: "user", password: "password", persistence: .none)
+
+        let connectionInfo = try HAConnectionInfo(url: url, userAgent: "TestAgent", clientCredential: { credential })
+
+        XCTAssertEqual(connectionInfo.url, url)
+        XCTAssertEqual(connectionInfo.userAgent, "TestAgent")
+        XCTAssertNil(connectionInfo.evaluateCertificate)
+        XCTAssertTrue(connectionInfo.clientCredential?() === credential)
+    }
+
+    func testCreationWithClientCredentialInternalInit() throws {
+        let url = try XCTUnwrap(URL(string: "http://example.com/with_client_credential_internal"))
         let engine = FakeEngine()
 
         let connectionInfo = try HAConnectionInfo(
             url: url,
             userAgent: "TestAgent",
             evaluateCertificate: nil,
-            clientIdentity: { nil },
+            clientCredential: { nil },
             engine: engine
         )
 
         XCTAssertEqual(connectionInfo.url, url)
         XCTAssertEqual(connectionInfo.userAgent, "TestAgent")
-        XCTAssertNotNil(connectionInfo.clientIdentity)
+        XCTAssertNotNil(connectionInfo.clientCredential)
         XCTAssertNotNil(connectionInfo.engine)
 
-        // When engine is provided, it should be used instead of clientIdentity path
+        // When engine is provided, it should be used instead of clientCredential path
         let webSocket = connectionInfo.webSocket()
         webSocket.write(string: "test")
         XCTAssertTrue(engine.events.contains(.writeString("test")))
