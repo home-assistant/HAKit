@@ -262,6 +262,28 @@ internal class HADataTests: XCTestCase {
         XCTAssertEqual(components.nanosecond ?? -1, 647_000_000, accuracy: 100_000)
     }
 
+    func testDateDecodingMatchesLegacyMillisecondPrecision() throws {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        for timestamp in [
+            "2021-02-20T05:14:52.647932+00:00",
+            "2021-02-20T05:14:52.001000-05:30",
+            "2021-02-20T05:14:52.123Z",
+            "2021-02-20T05:14:52.1Z",
+            "2021-02-20T05:14:52.999999Z",
+            "2021-02-20T05:14:52.000001Z",
+            "1969-12-31T23:59:59.987654Z",
+        ] {
+            let expected = try XCTUnwrap(formatter.date(from: timestamp))
+            XCTAssertEqual(Date.decode(unknown: timestamp), expected, timestamp)
+        }
+    }
+
+    func testDateDecodingPreservesNumericTimestamps() {
+        let timestamp = 1_613_798_092.647932
+        XCTAssertEqual(Date.decode(unknown: timestamp), Date(timeIntervalSince1970: timestamp))
+    }
+
     func testDecodeToDateWithInvalidString() throws {
         for dateString in [
             // no milliseconds
