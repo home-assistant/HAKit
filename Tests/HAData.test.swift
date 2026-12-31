@@ -262,19 +262,23 @@ internal class HADataTests: XCTestCase {
         XCTAssertEqual(components.nanosecond ?? -1, 647_000_000, accuracy: 100_000)
     }
 
-    func testDateDecodingMatchesLegacyMillisecondPrecision() throws {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        for timestamp in [
-            "2021-02-20T05:14:52.647932+00:00",
-            "2021-02-20T05:14:52.001000-05:30",
-            "2021-02-20T05:14:52.123Z",
-            "2021-02-20T05:14:52.1Z",
-            "2021-02-20T05:14:52.999999Z",
-            "2021-02-20T05:14:52.000001Z",
-            "1969-12-31T23:59:59.987654Z",
-        ] {
-            let expected = try XCTUnwrap(formatter.date(from: timestamp))
+    func testDateDecodingMatchesLegacyMillisecondPrecision() {
+        let cases: [(String, TimeInterval)] = [
+            ("2021-02-20T05:14:52+00:00", 1_613_798_092),
+            ("2021-02-20T05:14:52.647932+00:00", 1_613_798_092.647),
+            ("2021-02-20T05:14:52.001000-05:30", 1_613_817_892.001),
+            ("2021-02-20T05:14:52.123Z", 1_613_798_092.123),
+            ("2021-02-20T05:14:52.1Z", 1_613_798_092.1),
+            ("2021-02-20T05:14:52.999999Z", 1_613_798_092.999),
+            ("2021-02-20T05:14:52.000001Z", 1_613_798_092),
+            ("1969-12-31T23:59:59.987654Z", -0.013),
+        ]
+        for (timestamp, seconds) in cases {
+            let expected = Date(timeIntervalSince1970: seconds)
+            if #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *) {
+                XCTAssertEqual(Date.parseISO8601(timestamp), expected, timestamp)
+            }
+            XCTAssertEqual(Date.parseLegacyISO8601(timestamp), expected, timestamp)
             XCTAssertEqual(Date.decode(unknown: timestamp), expected, timestamp)
         }
     }
