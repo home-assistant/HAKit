@@ -29,4 +29,31 @@ internal class HAErrorTests: XCTestCase {
         XCTAssertEqual(error2.code, "code2")
         XCTAssertEqual(error2.message, "msg2")
     }
+
+    func testExternalErrorWithTranslation() {
+        let error = HAError.ExternalError([
+            "code": "home_assistant_error",
+            "message": "Rate limited until 10:00",
+            "translation_domain": "marketplace",
+            "translation_key": "rate_limited",
+            "translation_placeholders": ["time": "10:00", "count": 3],
+        ] as [String: Any])
+        XCTAssertEqual(error, .init(
+            code: "home_assistant_error",
+            message: "Rate limited until 10:00",
+            translationDomain: "marketplace",
+            translationKey: "rate_limited",
+            translationPlaceholders: ["time": "10:00", "count": "3"]
+        ))
+    }
+
+    func testExternalErrorWithNullTranslation() {
+        let error = HAError.ExternalError([
+            "code": "code1",
+            "message": "msg",
+            "translation_key": NSNull(),
+            "translation_placeholders": NSNull(),
+        ] as [String: Any])
+        XCTAssertEqual(error, .init(code: "code1", message: "msg"))
+    }
 }
