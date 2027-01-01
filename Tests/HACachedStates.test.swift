@@ -72,8 +72,7 @@ internal class HACachedStatesTests: XCTestCase {
         let updateEventResult = try subscribeOnlyInfo.transform(
             incoming: HACompressedStatesUpdates(
                 data: .init(
-                    testJsonString:
-                    """
+                    testJsonString: """
                     {
                             "c": {
                                 "person.bruno": {
@@ -103,8 +102,7 @@ internal class HACachedStatesTests: XCTestCase {
         let entityRemovalEventResult = try subscribeOnlyInfo.transform(
             incoming: HACompressedStatesUpdates(
                 data: .init(
-                    testJsonString:
-                    """
+                    testJsonString: """
                     {
                             "r": [
                                 "person.bruno"

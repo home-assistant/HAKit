@@ -60,7 +60,7 @@ internal class HAConnectionImplTests: XCTestCase {
                         url: url,
                         userAgent: nil,
                         evaluateCertificate: nil,
-                        clientIdentity: nil,
+                        clientCredential: nil,
                         engine: engine
                     )
                 } else {
