@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name = 'HAKit'
-  s.version = '0.4.21'
+  s.version = '0.4.22'
   s.summary = 'Communicate with a Home Assistant instance.'
   s.author = 'Home Assistant'
 
