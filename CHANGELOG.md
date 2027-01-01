@@ -4,7 +4,8 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.22] - 2027-01-01
+- Fixed: A client certificate can now be sent with its intermediate certificates, for servers that need them to verify it: create `HAConnectionInfo` with a `clientCredential`. `clientIdentity` works as before.
 - Fixed: An error whose translation has placeholders is no longer reported as `invalid_error_response`, which lost its code and message.
 - Added: `HAError.ExternalError` has the error's `translationDomain`, `translationKey` and `translationPlaceholders`.
 
