@@ -24,6 +24,12 @@ public enum HAError: Error, Equatable, LocalizedError {
         public var code: String
         /// The message provided with the error
         public var message: String
+        /// The integration whose translations have a sentence for the error, if it has one
+        public var translationDomain: String?
+        /// The key of that sentence, under the `exceptions` of the integration's translations
+        public var translationKey: String?
+        /// What fills in the placeholders of that sentence
+        public var translationPlaceholders: [String: String]
 
         /// Error produced via a malformed response; rare.
         public static var invalid: ExternalError {
@@ -31,10 +37,20 @@ public enum HAError: Error, Equatable, LocalizedError {
         }
 
         init(_ errorValue: Any?) {
-            if let error = errorValue as? [String: String],
-               let code = error["code"],
-               let message = error["message"] {
-                self.init(code: code, message: message)
+            // Not all of it is text: the placeholders of a translated error are a dictionary.
+            if let error = errorValue as? [String: Any],
+               let code = error["code"] as? String,
+               let message = error["message"] as? String {
+                self.init(
+                    code: code,
+                    message: message,
+                    translationDomain: error["translation_domain"] as? String,
+                    translationKey: error["translation_key"] as? String,
+                    translationPlaceholders: (error["translation_placeholders"] as? [String: Any] ?? [:])
+                        .compactMapValues { value in
+                            (value as? String) ?? (value as? NSNumber)?.stringValue
+                        }
+                )
             } else {
                 self.init(invalid: ())
             }
@@ -47,14 +63,25 @@ public enum HAError: Error, Equatable, LocalizedError {
         /// - Parameters:
         ///   - code: The error code
         ///   - message: The message
-        public init(code: String, message: String) {
+        ///   - translationDomain: The integration whose translations have a sentence for the error
+        ///   - translationKey: The key of that sentence
+        ///   - translationPlaceholders: What fills in the placeholders of that sentence
+        public init(
+            code: String,
+            message: String,
+            translationDomain: String? = nil,
+            translationKey: String? = nil,
+            translationPlaceholders: [String: String] = [:]
+        ) {
             self.code = code
             self.message = message
+            self.translationDomain = translationDomain
+            self.translationKey = translationKey
+            self.translationPlaceholders = translationPlaceholders
         }
 
         private init(invalid: ()) {
-            self.code = "invalid_error_response"
-            self.message = "unable to parse error response"
+            self.init(code: "invalid_error_response", message: "unable to parse error response")
         }
     }
 }
