@@ -77,6 +77,35 @@ extension Date: HADecodeTransformable {
         }(),
     ]
 
+    @available(iOS 15, macOS 12, tvOS 15, watchOS 8, *)
+    internal static func parseISO8601(_ value: String) -> Date? {
+        guard let dot = value.firstIndex(of: ".") else {
+            return try? ISO8601FormatStyle().parse(value)
+        }
+
+        // Home Assistant sends microseconds. Match ISO8601DateFormatter's truncation to
+        // milliseconds, since HAEntity compares lastUpdated for exact equality.
+        let fraction = value[value.index(after: dot)...].prefix(while: \.isNumber)
+        var timestamp = value
+        if fraction.count > 3 {
+            timestamp.removeSubrange(fraction.dropFirst(3).startIndex ..< fraction.endIndex)
+        }
+        guard let date = try? ISO8601FormatStyle(includingFractionalSeconds: true).parse(timestamp) else {
+            return nil
+        }
+        // Rebuild from Unix milliseconds to avoid sub-microsecond floating-point differences.
+        return Date(timeIntervalSince1970: (date.timeIntervalSince1970 * 1000).rounded() / 1000)
+    }
+
+    internal static func parseLegacyISO8601(_ value: String) -> Date? {
+        for formatter in formatters {
+            if let date = formatter.date(from: value) {
+                return date
+            }
+        }
+        return nil
+    }
+
     /// Converts from ISO 8601 (with or without milliseconds) String to Date
     /// - Parameter value: A string value to convert
     /// - Returns: The value converted to a Date, or nil if not possible
@@ -86,11 +115,10 @@ extension Date: HADecodeTransformable {
         }
 
         if let value = value as? String {
-            for formatter in Self.formatters {
-                if let string = formatter.date(from: value) {
-                    return string
-                }
+            if #available(iOS 15, macOS 12, tvOS 15, watchOS 8, *), let date = parseISO8601(value) {
+                return date
             }
+            return parseLegacyISO8601(value)
         }
 
         return nil
